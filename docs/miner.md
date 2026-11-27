@@ -199,7 +199,7 @@ phala deploy \
   -e HF_TOKEN=hf_xxx \
   -e HF_REPO=your-username/your-model@commit-sha \
   --instance-type tdx.xlarge \
-  --no-dev-os
+  --no-dev-os --image dstack-0.5.12
 ```
 
 The test evaluates all years for the current submission round. A model that passes can expect to pass production. An overfit model will fail because the test uses a different dataset.

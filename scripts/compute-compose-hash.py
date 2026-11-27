@@ -26,6 +26,7 @@ TARGETS = {
     "self-test": {
         "compose": os.path.join(SCRIPT_DIR, "..", "docker-compose.self-test.yml"),
         "allowed_envs": ["HOTKEY_FILE_CONTENT", "HF_TOKEN", "HF_REPO"],
+        "port_policy": {"ports": [{"port": 8090, "pp": False}], "restrict_mode": True},
     },
 }
 
@@ -58,6 +59,8 @@ def compute_hash(target_name, target):
     app_compose["allowed_envs"] = target["allowed_envs"]
     app_compose["docker_compose_file"] = docker_compose
     app_compose["pre_launch_script"] = pre_launch_script
+    if "port_policy" in target:
+        app_compose["port_policy"] = target["port_policy"]
 
     h = get_compose_hash(app_compose)
     print(f"[{target_name}] compose-hash: {h}")

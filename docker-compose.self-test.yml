@@ -4,8 +4,6 @@ services:
     image: chronollm/sn38-validator@sha256:197013dcd40537c689c20c3ac9a256f4021da8ad699eba63ea83c135418ea43e
 
     restart: "on-failure"
-    ports:
-      - "8081:8081"
     environment:
       - WALLET_NAME=miner
       - BACKEND_URL=https://api.sn38.chronollm.com
