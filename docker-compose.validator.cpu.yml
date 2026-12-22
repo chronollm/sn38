@@ -1,7 +1,7 @@
 version: '3.8'
 services:
   validator:
-    image: chronollm/sn38-validator@sha256:e32470633f2843cb8e74594a7e46e2ee66d1fa0fc562f0c3da61e5dfcd9f2138
+    image: chronollm/sn38-validator@sha256:af9b433f6bb75280c4e63f816e84c6ce58dae1e3c06dfa2ed7f5b66408837c7a
 
     restart: "on-failure"
     volumes:
