@@ -23,6 +23,10 @@ TARGETS = {
         "compose": os.path.join(SCRIPT_DIR, "..", "docker-compose.validator.yml"),
         "allowed_envs": ["HOTKEY_FILE_CONTENT", "OPENAI_API_KEY", "HF_TOKEN"],
     },
+    "validator-cpu": {
+        "compose": os.path.join(SCRIPT_DIR, "..", "docker-compose.validator.cpu.yml"),
+        "allowed_envs": ["HOTKEY_FILE_CONTENT", "OPENAI_API_KEY", "HF_TOKEN"],
+    },
     "self-test": {
         "compose": os.path.join(SCRIPT_DIR, "..", "docker-compose.self-test.yml"),
         "allowed_envs": ["HOTKEY_FILE_CONTENT", "HF_TOKEN", "HF_REPO"],
@@ -48,7 +52,7 @@ PHALA_DEFAULTS = {
 }
 
 
-def compute_hash(target_name, target):
+def compute_hash(target_name, target, storage_fs="zfs"):
     with open(target["compose"]) as f:
         docker_compose = f.read()
 
@@ -56,6 +60,7 @@ def compute_hash(target_name, target):
         pre_launch_script = f.read()
 
     app_compose = dict(PHALA_DEFAULTS)
+    app_compose["storage_fs"] = storage_fs
     app_compose["allowed_envs"] = target["allowed_envs"]
     app_compose["docker_compose_file"] = docker_compose
     app_compose["pre_launch_script"] = pre_launch_script
@@ -70,15 +75,17 @@ def compute_hash(target_name, target):
 def main():
     parser = argparse.ArgumentParser(description="Compute Phala CVM compose-hash")
     parser.add_argument("--target", choices=list(TARGETS.keys()) + ["all"], default="all")
+    parser.add_argument("--fs", choices=["zfs", "ext4"], default="zfs",
+                        help="must match `phala deploy --fs` (default: zfs)")
     args = parser.parse_args()
 
     if args.target == "all":
         hashes = []
         for name, target in TARGETS.items():
-            hashes.append(compute_hash(name, target))
+            hashes.append(compute_hash(name, target, args.fs))
         print(f"\nALLOWED_COMPOSE_HASHES={','.join(hashes)}")
     else:
-        h = compute_hash(args.target, TARGETS[args.target])
+        h = compute_hash(args.target, TARGETS[args.target], args.fs)
         print(f"\nALLOWED_COMPOSE_HASHES={h}")
 
 
