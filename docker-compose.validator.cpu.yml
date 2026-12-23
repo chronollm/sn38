@@ -1,0 +1,27 @@
+version: '3.8'
+services:
+  validator:
+    image: chronollm/sn38-validator@sha256:af9b433f6bb75280c4e63f816e84c6ce58dae1e3c06dfa2ed7f5b66408837c7a
+
+    restart: "on-failure"
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - validator-data:/app/data
+    environment:
+      - NETUID=38
+      - SUBTENSOR_NETWORK=finney
+      - BACKEND_URL=https://api.sn38.chronollm.com
+      - DATA_DIR=${DATA_DIR:-/app/data}
+      # base for the per-round hub + xet caches, on the persistent volume
+      - HF_HOME=${DATA_DIR:-/app/data}/hf
+      # This secret is encrypted client-side by Phala CLI before transmission
+      - WALLET_NAME=validator
+      - HOTKEY_FILE_CONTENT=${HOTKEY_FILE_CONTENT}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - HF_TOKEN=${HF_TOKEN}
+      - HF_DEBUG=${HF_DEBUG:-0}
+      - EVAL_BATCH_SIZE=${EVAL_BATCH_SIZE:-64}
+    command: ["python", "-m", "sn38.neurons.validator"]
+
+volumes:
+  validator-data:

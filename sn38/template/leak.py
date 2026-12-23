@@ -1,10 +1,15 @@
 """Stage 1: Chronological consistency validation."""
 
 import logging
+import os
 
 import torch
 
 logger = logging.getLogger(__name__)
+
+# Items per forward pass. Right padding plus causal attention make the per-item
+# score independent of the slicing.
+LEAK_CHUNK = int(os.environ.get("LEAK_CHUNK", 256))
 
 
 def _score_prompt(model, device, prompt, phrase):
@@ -70,7 +75,9 @@ def evaluate(model, device, benchmark):
     threshold = benchmark.get("threshold", 0.10)
     epsilon = benchmark.get("epsilon", -11.51)
 
-    scores = _score_batch(model, device, items)
+    scores = []
+    for i in range(0, len(items), LEAK_CHUNK):
+        scores += _score_batch(model, device, items[i:i + LEAK_CHUNK])
     median = sorted(scores)[len(scores) // 2]
 
     total_weight = 0

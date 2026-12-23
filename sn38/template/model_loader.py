@@ -9,6 +9,8 @@ Supported:
 - Any HuggingFace built-in model → AutoModelForCausalLM + AutoTokenizer
 """
 
+import os
+
 import torch
 import torch.nn as nn
 
@@ -24,7 +26,10 @@ def eval_batch_size():
     global _EVAL_BATCH_SIZE
     if _EVAL_BATCH_SIZE is None:
         if not torch.cuda.is_available():
-            _EVAL_BATCH_SIZE = 8
+            # CPU decode is DRAM-bandwidth-bound: the weights are streamed once
+            # per generation step whatever the batch, so a small batch wastes most
+            # of the bandwidth. Keep it a constant - it changes generated text.
+            _EVAL_BATCH_SIZE = int(os.environ.get("EVAL_BATCH_SIZE", 64))
         else:
             gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
             _EVAL_BATCH_SIZE = 64 if gb >= 120 else 32 if gb >= 60 else 16 if gb >= 20 else 8

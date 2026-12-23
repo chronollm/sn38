@@ -44,16 +44,39 @@ class ValidatorSession:
         self.session.mount("http://", HTTPAdapter(max_retries=retry))
         self.session.mount("https://", HTTPAdapter(max_retries=retry))
 
+    @staticmethod
+    def _issue_ra_tls_cert(hotkey):
+        """Ask the guest for an RA-TLS client cert, whatever the SDK generation.
+
+        dstack-sdk 0.6 renamed get_tls_key to issue_cert and moved the guest API
+        from / to /v1/. A dstack-0.5.x guest OS does not serve /v1/, so try the
+        newer endpoint first and fall back. Both return key + certificate_chain.
+        """
+        import dstack_sdk
+
+        attempts = []
+        if hasattr(dstack_sdk, "DstackClientV1"):
+            attempts.append((dstack_sdk.DstackClientV1, "issue_cert"))
+        attempts.append((getattr(dstack_sdk, "DstackClientV0", dstack_sdk.DstackClient),
+                         "get_tls_key"))
+
+        last = None
+        for cls, method in attempts:
+            try:
+                return getattr(cls(timeout=120), method)(
+                    subject=hotkey,
+                    usage_ra_tls=True,
+                    usage_client_auth=True,
+                    with_app_info=True,
+                )
+            except Exception as e:
+                last = e
+                logger.warning(f"[TEE] {cls.__name__}.{method}: {type(e).__name__}: {e}")
+        raise last
+
     def _init_tee(self, hotkey):
         try:
-            from dstack_sdk import DstackClient
-            client = DstackClient(timeout=120)
-            result = client.get_tls_key(
-                subject=hotkey,
-                usage_ra_tls=True,
-                usage_client_auth=True,
-                with_app_info=True,
-            )
+            result = self._issue_ra_tls_cert(hotkey)
 
             cert_pem = "\n".join(result.certificate_chain)
             key_pem = result.key

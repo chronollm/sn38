@@ -28,7 +28,7 @@ def save_candidate(state_dict, uid, logits, weights_dir=CANDIDATES_DIR):
     torch.save({k: v.cpu() for k, v in logits.items()}, os.path.join(weights_dir, f"uid_{uid}.logits.pt"))
 
 
-def check_against_saved(model, state_dict, device, probes, svd_threshold=SVD_THRESHOLD,
+def check_against_saved(model, state_dict, device, probes, uid=None, svd_threshold=SVD_THRESHOLD,
                         cosine_threshold=COSINE_THRESHOLD, kl_threshold=KL_THRESHOLD):
     """Compare a model against all previously saved candidates.
 
@@ -45,6 +45,11 @@ def check_against_saved(model, state_dict, device, probes, svd_threshold=SVD_THR
         if not filename.endswith(".safetensors"):
             continue
         saved_uid = int(filename.replace("uid_", "").replace(".safetensors", ""))
+        # A candidate stored under this same uid is this very model. The directory
+        # sits on the persistent volume, so a restart mid-round would otherwise
+        # make a miner a duplicate of itself and drop it.
+        if uid is not None and saved_uid == uid:
+            continue
 
         t0 = time.time()
         saved_spectra = torch.load(os.path.join(CANDIDATES_DIR, f"uid_{saved_uid}.spectra.pt"), map_location=str(device), weights_only=True)

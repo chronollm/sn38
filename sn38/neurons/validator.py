@@ -215,7 +215,7 @@ def run_stage1(api, submissions, submission_times, config, all_years, conn, benc
 
                 state = model.inner_state_dict()
 
-                passed_dedup, matched_uid, reason, logits = check_against_saved(model, state, device, dedup_probes)
+                passed_dedup, matched_uid, reason, logits = check_against_saved(model, state, device, dedup_probes, uid=uid)
                 if not passed_dedup:
                     logger.warning(f"UID {uid}: duplicate of UID {matched_uid} ({reason}), skipping")
                     del state, logits, model

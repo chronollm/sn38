@@ -56,8 +56,26 @@ def get_connection():
 
 
 def _migrate(conn):
-    #version = conn.execute("PRAGMA user_version").fetchone()[0]
-    pass
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if version < 5:
+        # check_against_saved() compared a model against every saved candidate
+        # including the one stored under its own uid, so a validator restart
+        # mid-round made these miners a duplicate of themselves and failed them.
+        reeval = [(206, 25)]
+        cleared = 0
+        for uid, rnd in reeval:
+            cleared += conn.execute(
+                "DELETE FROM evaluations WHERE uid = ? AND round = ?", (uid, rnd)
+            ).rowcount
+            conn.execute("DELETE FROM svd_spectra WHERE uid = ? AND round = ?", (uid, rnd))
+            conn.execute("DELETE FROM quality_completions WHERE uid = ? AND round = ?", (uid, rnd))
+        logger.info(
+            f"Migration v5: cleared {cleared} cached evaluations for {reeval}, "
+            f"wrongly failed as duplicates of themselves after a mid-round restart. "
+            f"They will be re-evaluated."
+        )
+        conn.execute("PRAGMA user_version = 5")
+        conn.commit()
 
 def save_svd_spectra(conn, uid: int, eval_round: int, spectra: dict):
     """Save SVD spectra for pairwise dedup."""
