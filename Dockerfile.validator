@@ -19,3 +19,4 @@ RUN chmod +x /app/entrypoint.sh
 # The validator reads attestation from it automatically
 
 ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["python", "-m", "sn38.neurons.validator"]
