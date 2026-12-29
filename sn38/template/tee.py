@@ -26,8 +26,18 @@ class ValidatorSession:
         self.backend_url = backend_url
         self._cert_path = None
         self._key_path = None
+        self._attested = False
 
-        if os.environ.get("SKIP_TEE", "").lower() in ("1", "true"):
+        cert, key = os.environ.get("TEE_CLIENT_CERT"), os.environ.get("TEE_CLIENT_KEY")
+        if cert and key:
+            # Validator run outside a TEE, authenticated by a certificate the
+            # backend pins. No attestation is produced or claimed.
+            for path in (cert, key):
+                if not os.path.isfile(path):
+                    raise SystemExit(f"TEE_CLIENT_CERT/KEY set but {path} is missing")
+            self._cert_path, self._key_path = cert, key
+            logger.warning("Using a pinned client certificate - no TEE attestation")
+        elif os.environ.get("SKIP_TEE", "").lower() in ("1", "true"):
             logger.warning("SKIP_TEE enabled — running without TEE authentication")
         else:
             self._init_tee(hotkey)
@@ -90,12 +100,14 @@ class ValidatorSession:
             key_file.write(key_pem)
             key_file.close()
             self._key_path = key_file.name
+            self._attested = True
         except Exception as e:
             logger.error(f"[TEE] get_tls_key failed: {type(e).__name__}: {e}")
 
     @property
     def is_tee(self) -> bool:
-        return self._cert_path is not None
+        """True only when the cert carries an attestation, not merely a cert."""
+        return self._attested
 
     def _check_forbidden(self, resp: requests.Response):
         if resp.status_code == 403:

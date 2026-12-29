@@ -167,7 +167,10 @@ class MiniformerForCausalLM(MiniformerPreTrainedModel, GenerationMixin):
             input_ids = input_ids[:, -1:]
         return {
             "input_ids": input_ids,
-            "past_key_values": past_key_values,
+            # transformers 5 renamed this kwarg to "cache". Without the
+            # fallback the cache is dropped here, past_len stays 0, and every
+            # decode step reprocesses the whole sequence.
+            "past_key_values": past_key_values if past_key_values is not None else kwargs.get("cache"),
             "attention_mask": attention_mask,
             "use_cache": use_cache,
         }

@@ -1,7 +1,7 @@
 version: '3.8'
 services:
   validator:
-    image: chronollm/sn38-validator@sha256:136e55bbcca07f9573a938a6c4d7dd4858809e03db5d9b4a446a2feebd864fc3
+    image: chronollm/sn38-validator@sha256:cd66591010a10a60a41f625da72213df2784612e452a92edd0f5b514ec541633
 
     restart: "on-failure"
     volumes:
@@ -20,7 +20,6 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - HF_TOKEN=${HF_TOKEN}
       - HF_DEBUG=${HF_DEBUG:-0}
-    command: ["python", "-m", "sn38.neurons.validator"]
     deploy:
       resources:
         reservations:
